@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "PO1",
+    "slug": "PO1",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "po1",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "owner": "po1capstone",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pavila20.PO1",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "PourOver1 uses Bluetooth to connect to your coffee machine.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "com.pavila20.PO1",
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-asset",
+      "react-native-ble-plx",
+      "expo-build-properties",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "32a696f3-ab5c-41b6-b0a4-dcb2ec9f4cdb"
+      }
+    }
+  }
+}

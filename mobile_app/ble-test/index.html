@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PO1 BLE Test</title>
+<style>
+  body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; }
+  button { padding: 10px 16px; font-size: 15px; margin: 6px 4px 6px 0; cursor: pointer; }
+  h4 { margin: 18px 0 4px; }
+  .danger { background: #ffe0e0; }
+  .levelRow { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .levelRow input { width: 60px; padding: 8px; font-size: 15px; }
+  #status { font-size: 18px; font-weight: bold; margin: 16px 0; padding: 12px; background: #f0f0f0; border-radius: 8px; white-space: pre-wrap; }
+  #log { font-family: monospace; font-size: 12px; background: #1e1e1e; color: #6f6; padding: 10px; height: 220px; overflow-y: auto; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <h2>PourOver1 BLE Test</h2>
+  <p>Requires Chrome or Edge, served over http://localhost (not file://).</p>
+  <button id="connectBtn">Connect to PourOver1-BLE-Test</button>
+  <div id="status">Not connected</div>
+
+  <h4>Brew</h4>
+  <div>
+    <button data-cmd="START_GRIND">START_GRIND</button>
+    <button data-cmd="START_DISPENSE">START_DISPENSE</button>
+    <button data-cmd="RESET">RESET</button>
+  </div>
+
+  <h4>Testing (real machine only)</h4>
+  <div>
+    <button data-cmd="SKIP_TO_WATER">Skip to Water (bypass grind/scale)</button>
+    <button data-cmd="EMERGENCY_STOP">EMERGENCY_STOP</button>
+  </div>
+
+  <h4>Cup sensor</h4>
+  <div>
+    <button data-cmd="REMOVE_CUP">Remove Cup</button>
+    <button data-cmd="PLACE_CUP">Place Cup</button>
+  </div>
+
+  <h4>Levels</h4>
+  <div class="levelRow">
+    <input type="number" id="waterInput" min="0" max="100" value="50">
+    <button data-set="SET_WATER:" data-input="waterInput">Set Water %</button>
+  </div>
+  <div class="levelRow">
+    <input type="number" id="beansInput" min="0" max="100" value="50">
+    <button data-set="SET_BEANS:" data-input="beansInput">Set Bean %</button>
+  </div>
+  <div>
+    <button data-cmd="EMPTY_WATER">Empty Water</button>
+    <button data-cmd="EMPTY_BEANS">Empty Beans</button>
+    <button data-cmd="REFILL">Refill Everything</button>
+  </div>
+
+  <h4>Errors</h4>
+  <div>
+    <button class="danger" data-cmd="TRIGGER_ERROR">Trigger Error</button>
+    <button data-cmd="CLEAR_ERROR">Clear Error</button>
+  </div>
+
+  <div id="log"></div>
+
+<script>
+const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const STATUS_CHAR_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const COMMAND_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+
+let commandChar = null;
+const logEl = document.getElementById('log');
+const statusEl = document.getElementById('status');
+
+function log(msg) {
+  const line = document.createElement('div');
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+document.getElementById('connectBtn').addEventListener('click', async () => {
+  try {
+    if (!navigator.bluetooth) {
+      throw new Error('Web Bluetooth not available. Use Chrome or Edge over http://localhost.');
+    }
+    log('Requesting device...');
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }]
+    });
+    log(`Selected device: ${device.name}`);
+
+    device.addEventListener('gattserverdisconnected', () => {
+      log('Disconnected');
+      statusEl.textContent = 'Disconnected';
+    });
+
+    const server = await device.gatt.connect();
+    log('Connected to GATT server');
+
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    const statusChar = await service.getCharacteristic(STATUS_CHAR_UUID);
+    commandChar = await service.getCharacteristic(COMMAND_CHAR_UUID);
+
+    await statusChar.startNotifications();
+    statusChar.addEventListener('characteristicvaluechanged', (event) => {
+      const value = new TextDecoder().decode(event.target.value);
+      statusEl.textContent = value;
+      log(`Status update: ${value}`);
+    });
+
+    log('Subscribed to status notifications');
+  } catch (err) {
+    log(`Error: ${err.message}`);
+  }
+});
+
+document.querySelectorAll('button[data-cmd]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!commandChar) {
+      log('Not connected yet');
+      return;
+    }
+    const cmd = btn.dataset.cmd;
+    await commandChar.writeValue(new TextEncoder().encode(cmd));
+    log(`Sent command: ${cmd}`);
+  });
+});
+
+document.querySelectorAll('button[data-set]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!commandChar) {
+      log('Not connected yet');
+      return;
+    }
+    const input = document.getElementById(btn.dataset.input);
+    const cmd = `${btn.dataset.set}${input.value}`;
+    await commandChar.writeValue(new TextEncoder().encode(cmd));
+    log(`Sent command: ${cmd}`);
+  });
+});
+</script>
+</body>
+</html>
